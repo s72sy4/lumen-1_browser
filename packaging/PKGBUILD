@@ -8,7 +8,7 @@ license=('MIT')
 depends=('gtk3' 'webkit2gtk-4.1')
 makedepends=('cargo' 'rust')
 source=("$url/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('acbacac14094c6c0b5b823493be2788241d80c423dec2683a69a327a5a8753be')
+sha256sums=('4d397d6a797cb3b2718fba59df94944909619426d60abf48389fa05c0aa9e70d')
 
 build() {
     cd "$srcdir/lumen-1_browser-$pkgver"
