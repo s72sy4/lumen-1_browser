@@ -78,6 +78,7 @@ where
     root.pack_start(&body, true, true, 0);
 
     let stack = gtk::Stack::new();
+    stack.set_homogeneous(false);
     stack.set_transition_type(gtk::StackTransitionType::SlideLeft);
     stack.set_transition_duration(220);
 
@@ -487,16 +488,18 @@ where
 
     let credits_page = gtk::Box::new(gtk::Orientation::Vertical, 12);
 
-    let card = gtk::Box::new(gtk::Orientation::Vertical, 10);
+    let card = gtk::Box::new(gtk::Orientation::Vertical, 14);
     card.set_widget_name("lumen-1_browser-credits-card");
-    card.set_margin(18);
-    card.set_halign(gtk::Align::Start);
+    card.set_halign(gtk::Align::Center);
+    card.set_valign(gtk::Align::Start);
+    card.set_margin(24);
+    card.set_size_request(440, -1);
 
     let icon_path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("assets")
         .join("lumen-1_browser.svg");
     let icon = gtk::Image::from_file(icon_path);
-    icon.set_size_request(72, 72);
+    icon.set_size_request(82, 82);
     icon.set_widget_name("credits-icon");
     card.pack_start(&icon, false, false, 0);
 
@@ -504,24 +507,32 @@ where
     name.set_widget_name("credits-name");
     card.pack_start(&name, false, false, 0);
 
-    let by = gtk::Label::new(Some("Entwickelt von s72sy"));
-    by.set_widget_name("credits-by");
-    card.pack_start(&by, false, false, 0);
+    let tagline = gtk::Label::new(Some(
+        "Ein schneller Browser für Linux, gebaut mit Rust und GTK.",
+    ));
+    tagline.set_widget_name("credits-tagline");
+    tagline.set_line_wrap(true);
+    tagline.set_max_width_chars(42);
+    card.pack_start(&tagline, false, false, 0);
 
-    let stack_label = gtk::Label::new(Some("Rust · GTK · WebKitGTK · libsoup"));
+    let stack_label = gtk::Label::new(Some("Rust · GTK · WebKitGTK"));
     stack_label.set_widget_name("credits-stack");
     card.pack_start(&stack_label, false, false, 0);
 
     let links = gtk::Box::new(gtk::Orientation::Horizontal, 10);
     links.set_halign(gtk::Align::Center);
     let link = gtk::LinkButton::with_label("https://guns.lol/s72sy", "guns.lol/s72sy");
-    link.set_widget_name("credits-link");
+    link.style_context().add_class("credits-link");
     let repo =
         gtk::LinkButton::with_label("https://github.com/s72sy4/lumen-1_browser", "GitHub-Repo");
-    repo.set_widget_name("credits-link");
+    repo.style_context().add_class("credits-link");
     links.pack_start(&link, false, false, 0);
     links.pack_start(&repo, false, false, 0);
     card.pack_start(&links, false, false, 0);
+
+    let version = gtk::Label::new(Some(&format!("Version {}", env!("CARGO_PKG_VERSION"))));
+    version.set_widget_name("credits-version");
+    card.pack_start(&version, false, false, 0);
 
     credits_page.pack_start(&card, false, false, 0);
     stack.add_titled(&credits_page, "credits", "Credits");

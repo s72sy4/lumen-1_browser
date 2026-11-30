@@ -141,10 +141,15 @@ window {{
 #lumen-1_browser-tab-list row:hover {{
     background-color: {hover};
 }}
-#lumen-1_browser-tab-list row:selected {{
-    background-color: {accent_glow};
+#lumen-1_browser-tab-list row:selected,
+#lumen-1_browser-tab-list row.active-tab {{
+    background-color: {tab_active};
     color: {accent};
-    border-left: 2px solid {accent};
+    border-left: 3px solid {accent};
+}}
+#lumen-1_browser-tab-indicator {{
+    color: {accent};
+    font-size: 10px;
 }}
 #lumen-1_browser-tab-close {{
     min-width: 0;
@@ -160,6 +165,10 @@ window {{
 #lumen-1_browser-tab-list row label {{
     font-size: 13px;
     font-weight: 500;
+}}
+#lumen-1_browser-tab-list row:selected label,
+#lumen-1_browser-tab-list row.active-tab label {{
+    font-weight: 700;
 }}
 #lumen-1_browser-panel {{
     background-color: {surface_solid};
@@ -271,34 +280,45 @@ window {{
 #lumen-1_browser-credits-card {{
     background-color: {surface_solid};
     border: 1px solid {border};
-    border-radius: 18px;
-    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.28);
+    border-radius: 20px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.30);
+    padding: 26px;
 }}
 #credits-icon {{
-    margin-bottom: 4px;
+    margin-bottom: 2px;
 }}
 #credits-name {{
-    font-size: 24px;
+    font-size: 26px;
     font-weight: 700;
     color: {fg};
 }}
-#credits-by {{
-    font-size: 13px;
+#credits-tagline {{
+    font-size: 12px;
     color: {muted};
 }}
 #credits-stack {{
     font-size: 11px;
-    color: {muted};
-    letter-spacing: 1px;
-    background-color: {accent_glow};
-    border-radius: 10px;
-    padding: 4px 10px;
+    color: {accent};
+    border: 1px solid {accent_glow};
+    border-radius: 12px;
+    padding: 5px 12px;
+    margin-top: 4px;
 }}
 .credits-link {{
+    color: {fg};
+    font-size: 12px;
+    border-radius: 12px;
+    padding: 8px 14px;
+    background-color: {accent_glow};
+}}
+.credits-link:hover {{
+    background-color: {field_focus};
     color: {accent};
-    border-radius: 10px;
-    padding: 6px 10px;
-    background-color: {field};
+}}
+#credits-version {{
+    font-size: 11px;
+    color: {muted};
+    margin-top: 8px;
 }}
 #lumen-1_browser-settings entry {{
     border-radius: 10px;
@@ -319,6 +339,7 @@ window {{
         border = rgba(p.fg, 0.12),
         hover = rgba(p.fg, 0.10),
         accent_glow = rgba(p.accent, 0.20),
+        tab_active = rgba(p.accent, 0.32),
         fg = fg,
         muted = muted,
         accent = accent,

@@ -11,6 +11,7 @@ use webkit2gtk::{
 struct Tab {
     webview: webkit2gtk::WebView,
     row: gtk::ListBoxRow,
+    indicator: gtk::Label,
     is_start: bool,
     private: bool,
 }
@@ -173,6 +174,11 @@ impl TabManager {
             }
         });
 
+        let indicator = gtk::Label::new(Some("●"));
+        indicator.set_widget_name("lumen-1_browser-tab-indicator");
+        indicator.set_no_show_all(true);
+        indicator.hide();
+
         let label = gtk::Label::new(Some("Startseite"));
         label.set_xalign(0.0);
         label.set_ellipsize(gtk::pango::EllipsizeMode::End);
@@ -182,6 +188,7 @@ impl TabManager {
         close.set_tooltip_text(Some("Tab schließen"));
 
         let row_box = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+        row_box.pack_start(&indicator, false, false, 0);
         row_box.pack_start(&label, true, true, 0);
         row_box.pack_start(&close, false, false, 0);
 
@@ -266,6 +273,7 @@ impl TabManager {
         self.tabs.borrow_mut().push(Tab {
             webview,
             row,
+            indicator,
             is_start,
             private,
         });
@@ -281,6 +289,12 @@ impl TabManager {
             }
             self.container.pack_start(&tab.webview, true, true, 0);
             self.container.show_all();
+            for tab in tabs.iter() {
+                tab.row.style_context().remove_class("active-tab");
+                tab.indicator.hide();
+            }
+            tab.row.style_context().add_class("active-tab");
+            tab.indicator.show();
             self.list.select_row(Some(&tab.row));
             if tab.private {
                 self.private_badge.show();
