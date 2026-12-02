@@ -56,4 +56,4 @@ Benötigt: `rust`/`cargo`, `gtk3`, `webkit2gtk-4.1`. Für `makepkg` zusätzlich 
 
 ## Wallpapers
 
-Die mitgelieferten Wallpapers liegen unter `assets/wallpapers`. In den Einstellungen können zusätzlich eigene Bilder aus dem Pictures-Verzeichnis oder per Datei-Dialog gewählt werden; die Akzentfarben passen sich sofort an.ff
+Die mitgelieferten Wallpapers liegen unter `assets/wallpapers`. In den Einstellungen können zusätzlich eigene Bilder aus dem Pictures-Verzeichnis oder per Datei-Dialog gewählt werden; die Akzentfarben passen sich sofort an.
