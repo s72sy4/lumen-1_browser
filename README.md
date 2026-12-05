@@ -1,5 +1,5 @@
 # lumen-1_browser
-  g
+
 Ein schlanker Browser für Arch Linux und Wayland mit GTK3 und WebKitGTK.
 
 ## Features
