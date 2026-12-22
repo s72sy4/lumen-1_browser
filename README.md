@@ -1,9 +1,8 @@
 # lumen-1_browser
 
+**Windows Beta:** [Lumen-1 Browser für Windows 11 herunterladen](https://github.com/s72sy4/lumen-1_browser/releases/download/windows-beta/Lumen-1.Browser.exe) · einzelne `.exe` · installiert sich beim ersten Start automatisch und legt einen Startmenü-Eintrag an.
 
 Ein schlanker Browser für Arch Linux (Wayland) und Windows mit GTK3 – unter Linux mit WebKitGTK, unter Windows mit WebView2.
-
-**Windows BETA:** [Lumen-1 Browser für Windows 11 herunterladen](https://github.com/s72sy4/lumen-1_browser/releases/download/windows-beta/Lumen-1-Browser.exe) · 
 
 ## Features
 
