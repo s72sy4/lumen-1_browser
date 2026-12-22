@@ -3,10 +3,34 @@ use crate::history::BrowserData;
 use crate::passwords::Vault;
 use crate::settings::{wallpaper_dirs, Language, SearchEngine, Settings};
 use gtk::prelude::*;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashSet;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
+
+fn wallpaper_pixbuf(path: &Path) -> Option<gdk_pixbuf::Pixbuf> {
+    if let Ok(pixbuf) = gdk_pixbuf::Pixbuf::from_file_at_scale(path, 220, 124, true) {
+        return Some(pixbuf);
+    }
+    let image = image::open(path).ok()?;
+    let thumb = image.thumbnail(440, 248).to_rgba8();
+    let width = thumb.width() as i32;
+    let height = thumb.height() as i32;
+    if width <= 0 || height <= 0 {
+        return None;
+    }
+    let bytes = glib::Bytes::from_owned(thumb.into_raw());
+    let pixbuf = gdk_pixbuf::Pixbuf::from_bytes(
+        &bytes,
+        gdk_pixbuf::Colorspace::Rgb,
+        true,
+        8,
+        width,
+        height,
+        width * 4,
+    );
+    pixbuf.scale_simple(220, 124, gdk_pixbuf::InterpType::Bilinear)
+}
 
 fn labeled(grid: &gtk::Grid, text: &str, row: i32) {
     let label = gtk::Label::new(Some(text));
@@ -79,8 +103,8 @@ where
 
     let stack = gtk::Stack::new();
     stack.set_homogeneous(false);
-    stack.set_transition_type(gtk::StackTransitionType::SlideLeft);
-    stack.set_transition_duration(220);
+    stack.set_transition_type(gtk::StackTransitionType::Crossfade);
+    stack.set_transition_duration(200);
 
     let sidebar = gtk::StackSidebar::new();
     sidebar.set_stack(&stack);
@@ -138,17 +162,14 @@ where
 
     let cards: Rc<RefCell<Vec<gtk::ToggleButton>>> = Rc::new(RefCell::new(Vec::new()));
     let current = settings.borrow().wallpaper.clone().map(PathBuf::from);
+    let pending: Rc<RefCell<std::collections::VecDeque<(gtk::ToggleButton, PathBuf)>>> =
+        Rc::new(RefCell::new(std::collections::VecDeque::new()));
 
     for path in files {
         let button = gtk::ToggleButton::new();
         button.style_context().add_class("wallpaper-card");
         button.set_tooltip_text(Some(&path.to_string_lossy()));
-
-        if let Ok(pixbuf) = gdk_pixbuf::Pixbuf::from_file_at_scale(&path, 220, 124, true) {
-            let image = gtk::Image::from_pixbuf(Some(&pixbuf));
-            image.set_size_request(220, 124);
-            button.add(&image);
-        }
+        pending.borrow_mut().push_back((button.clone(), path.clone()));
 
         if current.as_ref() == Some(&path) {
             button.set_active(true);
@@ -179,6 +200,33 @@ where
         flow.add(&button);
     }
     appearance.pack_start(&flow, true, true, 0);
+
+    let loaded = Rc::new(Cell::new(false));
+    let pending_for_map = Rc::clone(&pending);
+    flow.connect_map(move |_| {
+        if loaded.get() {
+            return;
+        }
+        loaded.set(true);
+        let pending = Rc::clone(&pending_for_map);
+        glib::idle_add_local(move || {
+            let next = pending.borrow_mut().pop_front();
+            let Some((button, path)) = next else {
+                return glib::ControlFlow::Break;
+            };
+            if let Some(pixbuf) = wallpaper_pixbuf(&path) {
+                let image = gtk::Image::from_pixbuf(Some(&pixbuf));
+                image.set_size_request(220, 124);
+                button.add(&image);
+                image.show();
+            }
+            if pending.borrow().is_empty() {
+                glib::ControlFlow::Break
+            } else {
+                glib::ControlFlow::Continue
+            }
+        });
+    });
 
     let transparent = gtk::CheckButton::with_label("Transparenz-Modus (nur Desktop sichtbar)");
     transparent.set_active(settings.borrow().transparent);
@@ -495,9 +543,11 @@ where
     card.set_margin(24);
     card.set_size_request(440, -1);
 
-    let icon_path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("assets")
-        .join("lumen-1_browser.svg");
+    let icon_path = crate::settings::bundled_asset("lumen-1_browser.svg").unwrap_or_else(|| {
+        std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("assets")
+            .join("lumen-1_browser.svg")
+    });
     let icon = gtk::Image::from_file(icon_path);
     icon.set_size_request(82, 82);
     icon.set_widget_name("credits-icon");
@@ -508,14 +558,18 @@ where
     card.pack_start(&name, false, false, 0);
 
     let tagline = gtk::Label::new(Some(
-        "Ein schneller Browser für Linux, gebaut mit Rust und GTK.",
+        "Ein schneller Browser für Linux & Windows, gebaut mit Rust und GTK.",
     ));
     tagline.set_widget_name("credits-tagline");
     tagline.set_line_wrap(true);
     tagline.set_max_width_chars(42);
     card.pack_start(&tagline, false, false, 0);
 
-    let stack_label = gtk::Label::new(Some("Rust · GTK · WebKitGTK"));
+    let stack_label = gtk::Label::new(Some(if cfg!(target_os = "windows") {
+        "Rust · GTK · WebView2"
+    } else {
+        "Rust · GTK · WebKitGTK"
+    }));
     stack_label.set_widget_name("credits-stack");
     card.pack_start(&stack_label, false, false, 0);
 

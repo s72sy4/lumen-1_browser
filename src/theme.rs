@@ -98,12 +98,14 @@ window {{
 }}
 #lumen-1_browser-entry {{
     background-color: {field};
+    background-image: none;
+    box-shadow: none;
     color: {fg};
     border: 1px solid {border};
     border-radius: 18px;
     padding: 8px 16px;
     font-size: 14px;
-    transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+    transition: background-color 280ms cubic-bezier(0.22, 1, 0.36, 1), border-color 280ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 280ms cubic-bezier(0.22, 1, 0.36, 1);
 }}
 #lumen-1_browser-entry:focus {{
     border-color: {accent};
@@ -112,12 +114,17 @@ window {{
 }}
 #lumen-1_browser-button {{
     background-color: transparent;
+    background-image: none;
+    box-shadow: none;
+    text-shadow: none;
     color: {fg};
     border: none;
-    border-radius: 12px;
+    border-radius: 24px;
+    background-clip: padding-box;
+    outline: none;
     padding: 7px 11px;
     min-width: 18px;
-    transition: background-color 140ms ease, color 140ms ease;
+    transition: background-color 140ms cubic-bezier(0.2, 0.8, 0.2, 1), color 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }}
 #lumen-1_browser-button:hover {{
     background-color: {hover};
@@ -131,12 +138,13 @@ window {{
 }}
 #lumen-1_browser-tab-list row {{
     background-color: transparent;
+    background-image: none;
     color: {fg};
     border-radius: 10px;
     padding: 10px 12px;
     margin: 2px 6px;
     border-left: 2px solid transparent;
-    transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+    transition: background-color 280ms cubic-bezier(0.22, 1, 0.36, 1), color 280ms cubic-bezier(0.22, 1, 0.36, 1), border-color 280ms cubic-bezier(0.22, 1, 0.36, 1);
 }}
 #lumen-1_browser-tab-list row:hover {{
     background-color: {hover};
@@ -157,6 +165,9 @@ window {{
     border-radius: 6px;
     font-size: 12px;
     background-color: transparent;
+    background-image: none;
+    box-shadow: none;
+    border: none;
 }}
 #lumen-1_browser-tab-close:hover {{
     background-color: {accent_glow};
@@ -175,9 +186,14 @@ window {{
     border-right: 1px solid {border};
     padding: 8px 4px;
 }}
+#lumen-1_browser-body,
+#lumen-1_browser-content,
+#lumen-1_browser-stage {{
+    background-color: {bg_solid};
+}}
 #lumen-1_browser-panel-revealer,
 #lumen-1_browser-settings-revealer {{
-    background-color: transparent;
+    background-color: {bg_solid};
 }}
 #lumen-1_browser-progress {{
     min-height: 2px;
@@ -237,10 +253,15 @@ window {{
 }}
 #lumen-1_browser-settings-sidebar button {{
     background-color: transparent;
+    background-image: none;
+    box-shadow: none;
+    border: none;
     color: {fg};
-    border-radius: 10px;
-    padding: 8px 10px;
-    transition: background-color 160ms ease, color 160ms ease;
+    border-radius: 18px;
+    background-clip: padding-box;
+    outline: none;
+    padding: 10px 14px;
+    transition: background-color 280ms cubic-bezier(0.22, 1, 0.36, 1), color 280ms cubic-bezier(0.22, 1, 0.36, 1);
 }}
 #lumen-1_browser-settings-sidebar button:hover {{
     background-color: {hover};
@@ -256,10 +277,14 @@ window {{
 }}
 .wallpaper-card {{
     border: 2px solid transparent;
-    border-radius: 12px;
+    border-radius: 30px;
+    background-clip: padding-box;
+    outline: none;
     padding: 4px;
     background-color: {field};
-    transition: border-color 180ms ease, background-color 180ms ease;
+    background-image: none;
+    box-shadow: none;
+    transition: border-color 280ms cubic-bezier(0.22, 1, 0.36, 1), background-color 280ms cubic-bezier(0.22, 1, 0.36, 1);
 }}
 .wallpaper-card:hover {{
     background-color: {hover};
@@ -270,22 +295,26 @@ window {{
     background-color: {accent_glow};
 }}
 .wallpaper-card image {{
-    border-radius: 8px;
+    border-radius: 26px;
 }}
 #lumen-1_browser-settings button {{
+    background-image: none;
+    box-shadow: none;
+    text-shadow: none;
     border-radius: 10px;
     padding: 7px 13px;
-    transition: background-color 150ms ease;
+    transition: background-color 280ms cubic-bezier(0.22, 1, 0.36, 1);
 }}
 #lumen-1_browser-credits-card {{
     background-color: {surface_solid};
     border: 1px solid {border};
-    border-radius: 20px;
+    border-radius: 28px;
     box-shadow: 0 20px 50px rgba(0, 0, 0, 0.30);
     padding: 26px;
 }}
 #credits-icon {{
     margin-bottom: 2px;
+    border-radius: 18px;
 }}
 #credits-name {{
     font-size: 26px;
@@ -300,16 +329,19 @@ window {{
     font-size: 11px;
     color: {accent};
     border: 1px solid {accent_glow};
-    border-radius: 12px;
+    border-radius: 16px;
     padding: 5px 12px;
     margin-top: 4px;
 }}
 .credits-link {{
     color: {fg};
     font-size: 12px;
-    border-radius: 12px;
+    border-radius: 18px;
     padding: 8px 14px;
     background-color: {accent_glow};
+    background-image: none;
+    box-shadow: none;
+    border: none;
 }}
 .credits-link:hover {{
     background-color: {field_focus};
@@ -331,6 +363,18 @@ window {{
     background-color: {accent};
     color: {bg_solid};
 }}
+button, entry, combobox, row, flowboxchild, popover, menu, dialog {{
+    border-radius: 10px;
+    outline: none;
+}}
+#lumen-1_browser-entry {{
+    border-radius: 14px;
+    transition: background-color 280ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}}
+#lumen-1_browser-entry:focus {{
+    background-color: {field_focus};
+    box-shadow: 0 0 0 3px {accent_glow};
+}}
 "#,
         bg_solid = format!("rgb({})", rgb(p.bg)),
         surface_solid = format!("rgb({})", rgb(p.surface)),
@@ -347,6 +391,10 @@ window {{
 }
 
 pub fn apply(wallpaper: Option<&str>) {
+    #[cfg(target_os = "windows")]
+    if let Some(settings) = gtk::Settings::default() {
+        settings.set_gtk_application_prefer_dark_theme(true);
+    }
     if let Some(screen) = gdk::Screen::default() {
         let provider = gtk::CssProvider::new();
         if let Err(error) = provider.load_from_data(css(palette(wallpaper)).as_bytes()) {

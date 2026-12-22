@@ -1,3 +1,5 @@
+#![cfg_attr(target_os = "windows", windows_subsystem = "windows")]
+
 mod adblock;
 mod clock;
 mod dialogs;
@@ -7,12 +9,25 @@ mod settings;
 mod settings_page;
 mod tabs;
 mod theme;
+#[cfg(target_os = "windows")]
+mod webview_win;
 
-use gdk::prelude::*;
+use gio::prelude::*;
 use gtk::prelude::*;
 use settings::{Language, SearchEngine, Settings};
 use std::cell::RefCell;
 use std::rc::Rc;
+
+#[cfg(target_os = "windows")]
+#[link(name = "dwmapi")]
+extern "system" {
+    fn DwmSetWindowAttribute(
+        hwnd: *mut std::ffi::c_void,
+        attribute: u32,
+        value: *const i32,
+        size: u32,
+    ) -> i32;
+}
 
 fn main() {
     #[cfg(target_os = "linux")]
@@ -20,11 +35,15 @@ fn main() {
         libc::prctl(libc::PR_SET_NAME, c"lumen".as_ptr(), 0, 0, 0);
     }
 
+    let initial_urls: Vec<String> = std::env::args()
+        .skip(1)
+        .filter(|arg| !arg.starts_with('-'))
+        .collect();
     let app = gtk::Application::builder()
         .application_id("de.lumen_1_browser.browser")
         .build();
-    app.connect_activate(build_ui);
-    app.run();
+    app.connect_activate(move |app| build_ui(app, &initial_urls));
+    app.run_with_args::<&str>(&[]);
 }
 
 fn button(label: &str) -> gtk::Button {
@@ -69,6 +88,13 @@ fn window_opacity(settings: &Settings) -> f64 {
     }
 }
 
+fn apply_window_opacity(window: &gtk::ApplicationWindow, value: f64) {
+    #[cfg(target_os = "windows")]
+    webview_win::set_window_opacity(window, value);
+    #[cfg(not(target_os = "windows"))]
+    window.set_opacity(value);
+}
+
 fn add_action<F: Fn() + 'static>(window: &gtk::ApplicationWindow, name: &str, callback: F) {
     let action = gio::SimpleAction::new(name, None);
     action.connect_activate(move |_, _| callback());
@@ -85,13 +111,14 @@ fn shortcut_matches(accelerator: &str, event: &gdk::EventKey) -> bool {
     key == keyval && modifiers == (event.state() & relevant)
 }
 
-fn build_ui(app: &gtk::Application) {
+fn build_ui(app: &gtk::Application, initial_urls: &[String]) {
     let settings = Rc::new(RefCell::new(Settings::load()));
     let vault = Rc::new(passwords::Vault::new());
     let data = Rc::new(RefCell::new(history::BrowserData::load()));
 
     let window = gtk::ApplicationWindow::new(app);
     window.set_default_size(1280, 800);
+    #[cfg(target_os = "linux")]
     window.set_decorated(false);
     window.set_app_paintable(true);
     window.set_widget_name("lumen-1_browser-window");
@@ -103,7 +130,7 @@ fn build_ui(app: &gtk::Application) {
     {
         let current = settings.borrow();
         theme::apply(current.wallpaper.as_deref());
-        window.set_opacity(window_opacity(&current));
+        apply_window_opacity(&window, window_opacity(&current));
     }
 
     let root = gtk::Box::new(gtk::Orientation::Vertical, 0);
@@ -160,6 +187,7 @@ fn build_ui(app: &gtk::Application) {
     bar.pack_start(&settings_button, false, false, 0);
 
     let body = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+    body.set_widget_name("lumen-1_browser-body");
     root.pack_start(&body, true, true, 0);
 
     let panel = gtk::Box::new(gtk::Orientation::Vertical, 0);
@@ -172,7 +200,7 @@ fn build_ui(app: &gtk::Application) {
     let panel_revealer = gtk::Revealer::new();
     panel_revealer.set_widget_name("lumen-1_browser-panel-revealer");
     panel_revealer.set_transition_type(gtk::RevealerTransitionType::SlideRight);
-    panel_revealer.set_transition_duration(260);
+    panel_revealer.set_transition_duration(280);
     panel_revealer.add(&panel_shell);
     panel_revealer.set_reveal_child(false);
     panel_revealer.connect_child_revealed_notify(|revealer| {
@@ -183,16 +211,18 @@ fn build_ui(app: &gtk::Application) {
     body.pack_start(&panel_revealer, false, false, 0);
 
     let content = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    content.set_widget_name("lumen-1_browser-content");
 
     let stage = gtk::Overlay::new();
+    stage.set_widget_name("lumen-1_browser-stage");
     stage.add(&content);
 
     let settings_host = gtk::Box::new(gtk::Orientation::Vertical, 0);
 
     let settings_revealer = gtk::Revealer::new();
     settings_revealer.set_widget_name("lumen-1_browser-settings-revealer");
-    settings_revealer.set_transition_type(gtk::RevealerTransitionType::SlideDown);
-    settings_revealer.set_transition_duration(320);
+    settings_revealer.set_transition_type(gtk::RevealerTransitionType::Crossfade);
+    settings_revealer.set_transition_duration(200);
     settings_revealer.set_halign(gtk::Align::Fill);
     settings_revealer.set_valign(gtk::Align::Fill);
     settings_revealer.set_hexpand(true);
@@ -207,6 +237,30 @@ fn build_ui(app: &gtk::Application) {
     stage.add_overlay(&settings_revealer);
     body.pack_start(&stage, true, true, 0);
 
+    #[cfg(target_os = "windows")]
+    {
+        window.realize();
+        if let Some(hwnd) = webview_win::hwnd_of(&window) {
+            let round = 2i32;
+            let mica = 3i32;
+            unsafe {
+                DwmSetWindowAttribute(
+                    hwnd.0,
+                    33,
+                    &round,
+                    std::mem::size_of::<i32>() as u32,
+                );
+                DwmSetWindowAttribute(
+                    hwnd.0,
+                    38,
+                    &mica,
+                    std::mem::size_of::<i32>() as u32,
+                );
+            }
+        }
+        apply_window_opacity(&window, window_opacity(&settings.borrow()));
+    }
+
     let tabs = tabs::TabManager::new(
         content,
         panel,
@@ -216,18 +270,30 @@ fn build_ui(app: &gtk::Application) {
         entry.clone(),
         Rc::clone(&settings),
         Rc::clone(&data),
+        window.clone(),
     );
     tabs.new_tab("lumen-1-browser://start", false);
+    for raw in initial_urls {
+        let target = resolve_input(raw, settings.borrow().search_engine);
+        if !target.is_empty() {
+            tabs.new_tab(&target, false);
+        }
+    }
     window.set_title("lumen-1_browser");
+    #[cfg(target_os = "windows")]
+    webview_win::focus_window(&window);
     entry.grab_focus();
 
     let new_tab = {
         let tabs = Rc::clone(&tabs);
         let entry = entry.clone();
+        let window_for_new = window.clone();
         Rc::new(move |private: bool| {
             tabs.new_tab("lumen-1-browser://start", private);
             entry.set_text("");
             entry.grab_focus();
+            #[cfg(target_os = "windows")]
+            webview_win::focus_window(&window_for_new);
         })
     };
 
@@ -257,7 +323,9 @@ fn build_ui(app: &gtk::Application) {
             if revealer.reveals_child() {
                 revealer.set_reveal_child(false);
             } else {
-                revealer.show_all();
+                if !revealer.is_visible() {
+                    revealer.show_all();
+                }
                 revealer.set_reveal_child(true);
             }
         })
@@ -267,17 +335,21 @@ fn build_ui(app: &gtk::Application) {
 
     let revealer_for_open = settings_revealer.clone();
     let window_for_open = window.clone();
+    let tabs_for_open = Rc::clone(&tabs);
     let open_settings = Rc::new(move || {
-        window_for_open.set_opacity(1.0);
+        apply_window_opacity(&window_for_open, 1.0);
+        tabs_for_open.set_content_visible(false);
         revealer_for_open.show_all();
         revealer_for_open.set_reveal_child(true);
     });
     let revealer_for_close = settings_revealer.clone();
     let window_for_close = window.clone();
     let settings_for_close = Rc::clone(&settings);
+    let tabs_for_close = Rc::clone(&tabs);
     let close_settings = Rc::new(move || {
         revealer_for_close.set_reveal_child(false);
-        window_for_close.set_opacity(window_opacity(&settings_for_close.borrow()));
+        apply_window_opacity(&window_for_close, window_opacity(&settings_for_close.borrow()));
+        tabs_for_close.set_content_visible(true);
     });
     let settings_for_apply = Rc::clone(&settings);
     let window_for_apply = window.clone();
@@ -288,7 +360,7 @@ fn build_ui(app: &gtk::Application) {
             let current = settings_for_apply.borrow();
             theme::apply(current.wallpaper.as_deref());
             entry_for_apply.set_placeholder_text(Some(placeholder(current.language)));
-            window_for_apply.set_opacity(window_opacity(&current));
+            apply_window_opacity(&window_for_apply, window_opacity(&current));
         }
         tabs_for_apply.refresh_start_page();
     });
@@ -350,6 +422,8 @@ fn build_ui(app: &gtk::Application) {
     add_action(&window, "focus-url", move || {
         window_for_focus.set_focus(Some(&entry_for_focus));
         entry_for_focus.select_region(0, -1);
+        #[cfg(target_os = "windows")]
+        webview_win::focus_window(&window_for_focus);
     });
 
     let settings_for_keys = Rc::clone(&settings);
@@ -407,6 +481,26 @@ fn build_ui(app: &gtk::Application) {
     });
 
     window.show_all();
+    #[cfg(target_os = "windows")]
+    {
+        tabs.update_bounds();
+        let weak = Rc::downgrade(&tabs);
+        glib::idle_add_local_once(move || {
+            if let Some(tabs) = weak.upgrade() {
+                tabs.update_bounds();
+            }
+        });
+        let focus_window = window.clone();
+        let focus_entry = entry.clone();
+        for delay in [150u64, 600, 1500] {
+            let window = focus_window.clone();
+            let entry = focus_entry.clone();
+            glib::timeout_add_local_once(std::time::Duration::from_millis(delay), move || {
+                entry.grab_focus();
+                webview_win::focus_window(&window);
+            });
+        }
+    }
     private_badge.hide();
     settings_revealer.set_reveal_child(false);
     settings_revealer.hide();

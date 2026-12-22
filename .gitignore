@@ -2,3 +2,7 @@
 *.log
 .DS_Store
 *.blob
+
+/dist
+tools/lumen_launcher/target
+tools/lumen_launcher/app.zip

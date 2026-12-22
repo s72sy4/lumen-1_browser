@@ -1,9 +1,11 @@
+#[cfg(target_os = "linux")]
 use webkit2gtk::{
     UserContentInjectedFrames, UserContentManager, UserContentManagerExt, UserStyleLevel,
     UserStyleSheet,
 };
 
 const FILTER_CSS: &str = r#"
+html { scroll-behavior: smooth !important; }
 div[id^="ad-"], div[class*="advertisement"], div[class*="ad-banner"],
 iframe[src*="ads"], iframe[title*="advertisement"], ins.adsbygoogle,
 div[id*="google_ads"], div[class*="sponsor"], aside[aria-label*="Anzeige" i] {
@@ -70,6 +72,7 @@ const YOUTUBE_CLEANER_JS: &str = r#"
 })();
 "#;
 
+#[cfg(target_os = "linux")]
 pub fn user_content_manager(adblock_enabled: bool) -> UserContentManager {
     let manager = UserContentManager::new();
     if adblock_enabled {
@@ -85,6 +88,33 @@ pub fn user_content_manager(adblock_enabled: bool) -> UserContentManager {
     manager
 }
 
+#[cfg(target_os = "linux")]
 pub fn youtube_cleaner_js() -> &'static str {
     YOUTUBE_CLEANER_JS
+}
+
+pub fn css_injection_script() -> String {
+    let css = serde_json::to_string(FILTER_CSS).unwrap_or_else(|_| "\"\"".to_string());
+    format!(
+        r#"(function () {{
+    var css = {css};
+    function inject() {{
+        var style = document.createElement('style');
+        style.setAttribute('data-lumen-adblock', '');
+        style.textContent = css;
+        (document.head || document.documentElement).appendChild(style);
+    }}
+    if (document.documentElement) {{
+        inject();
+    }} else {{
+        document.addEventListener('DOMContentLoaded', inject);
+    }}
+}})();"#
+    )
+}
+
+pub fn youtube_cleaner_script() -> String {
+    format!(
+        "if (location.hostname.indexOf('youtube.com') !== -1) {{\n{YOUTUBE_CLEANER_JS}\n}}"
+    )
 }

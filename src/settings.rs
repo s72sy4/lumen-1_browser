@@ -143,13 +143,41 @@ fn default_hardware() -> bool {
     true
 }
 
+pub fn bundled_asset(name: &str) -> Option<PathBuf> {
+    let mut bases = Vec::new();
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(base) = exe.parent() {
+            bases.push(base.to_path_buf());
+            if let Some(parent) = base.parent() {
+                bases.push(parent.to_path_buf());
+            }
+        }
+    }
+    bases.push(PathBuf::from(env!("CARGO_MANIFEST_DIR")));
+    bases
+        .into_iter()
+        .map(|base| base.join("assets").join(name))
+        .find(|path| path.exists())
+}
+
 fn bundled_wallpaper_dirs() -> Vec<PathBuf> {
-    let mut dirs = vec![
+    let mut dirs = Vec::new();
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(base) = exe.parent() {
+            dirs.push(base.join("assets").join("wallpapers"));
+            dirs.push(base.join("wallpapers"));
+            if let Some(parent) = base.parent() {
+                dirs.push(parent.join("assets").join("wallpapers"));
+            }
+        }
+    }
+    dirs.push(
         PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("assets")
             .join("wallpapers"),
-        PathBuf::from("/usr/share/lumen-1_browser/wallpapers"),
-    ];
+    );
+    #[cfg(target_os = "linux")]
+    dirs.push(PathBuf::from("/usr/share/lumen-1_browser/wallpapers"));
     if let Some(data) = dirs::data_dir() {
         dirs.push(data.join("lumen-1_browser").join("wallpapers"));
     }
